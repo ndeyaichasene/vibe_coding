@@ -155,7 +155,7 @@ export default function App() {
     <Box minH="100vh" bg="gray.50">
       {/* Top Navbar */}
       <Box bg="teal.700" color="white" py={5} shadow="sm">
-        <Container maxW="container.xl">
+        <Container maxW="1040px" mx="auto" px={{ base: 4, md: 8 }}>
           <Flex justify="space-between" align="center" wrap="wrap" gap={4}>
             <Box>
               <HStack gap={3}>
@@ -196,7 +196,7 @@ export default function App() {
         </Container>
       </Box>
 
-      <Container maxW="container.xl" py={6}>
+      <Container maxW="1040px" mx="auto" px={{ base: 4, md: 8 }} py={6}>
         <Stack gap={6}>
           {/* Role info banner */}
           <Alert.Root status="info" variant="subtle" borderRadius="lg">
