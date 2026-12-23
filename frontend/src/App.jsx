@@ -1,12 +1,27 @@
 import { useEffect, useState } from "react";
-import "./App.css";
+import {
+  Alert,
+  Badge,
+  Box,
+  Button,
+  Card,
+  Container,
+  Flex,
+  Heading,
+  Input,
+  NativeSelect,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text,
+} from "@chakra-ui/react";
 
 const API_BASE = "http://localhost:3001/api";
 
 const PROFILES = [
-  { role: "TRESORIERE", nom: "Mariama Sow", label: "Trésorière — Mariama Sow" },
-  { role: "PRESIDENTE", nom: "Aminata Fall", label: "Présidente — Aminata Fall" },
-  { role: "MEMBRE", nom: "Awa Diallo", label: "Membre — Awa Diallo" },
+  { role: "TRESORIERE", nom: "Mariama Sow", label: "Trésorière — Mariama Sow", color: "teal" },
+  { role: "PRESIDENTE", nom: "Aminata Fall", label: "Présidente — Aminata Fall", color: "purple" },
+  { role: "MEMBRE", nom: "Awa Diallo", label: "Membre — Awa Diallo", color: "blue" },
 ];
 
 export default function App() {
@@ -99,177 +114,279 @@ export default function App() {
   }
 
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <div>
-          <h1>Caisse Sociale — Femmes Espoir</h1>
-          <p className="subtitle">Sprint 1 MVP · Gestion des cotisations d'épargne</p>
-        </div>
-        <div className="role-selector">
-          <label htmlFor="role-select">Profil simulé :</label>
-          <select
-            id="role-select"
-            value={profile.role}
-            onChange={(e) => {
-              const found = PROFILES.find((p) => p.role === e.target.value);
-              if (found) setProfile(found);
-            }}
-          >
-            {PROFILES.map((p) => (
-              <option key={p.role} value={p.role}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </header>
+    <Box minH="100vh" bg="gray.50" py={8}>
+      <Container maxW="container.lg">
+        <Stack gap={6}>
+          {/* Header */}
+          <Card.Root variant="elevated" bg="white" borderRadius="xl">
+            <Card.Body>
+              <Flex justify="space-between" align="center" wrap="wrap" gap={4}>
+                <Box>
+                  <Flex align="center" gap={3}>
+                    <Heading size="xl" color="teal.700">
+                      Caisse Sociale — Femmes Espoir
+                    </Heading>
+                    <Badge colorPalette={profile.color} size="lg" variant="subtle">
+                      {profile.role}
+                    </Badge>
+                  </Flex>
+                  <Text color="gray.600" mt={1} fontSize="sm">
+                    Sprint 1 MVP · Gestion transparente des cotisations d'épargne
+                  </Text>
+                </Box>
 
-      {dashboard && (
-        <section className="kpi-grid">
-          <div className="kpi-card">
-            <span className="kpi-label">Solde global de la caisse</span>
-            <strong className="kpi-value">
-              {dashboard.soldeGlobal.toLocaleString("fr-FR")} FCFA
-            </strong>
-          </div>
-          {profile.role === "MEMBRE" && dashboard.soldePersonnel !== undefined && (
-            <div className="kpi-card highlight">
-              <span className="kpi-label">Mon solde personnel</span>
-              <strong className="kpi-value">
-                {dashboard.soldePersonnel.toLocaleString("fr-FR")} FCFA
-              </strong>
-            </div>
+                <Box minW="260px">
+                  <Text fontSize="xs" fontWeight="bold" color="gray.500" mb={1}>
+                    PROFIL SIMULÉ
+                  </Text>
+                  <NativeSelect.Root size="md">
+                    <NativeSelect.Field
+                      value={profile.role}
+                      onChange={(e) => {
+                        const found = PROFILES.find((p) => p.role === e.target.value);
+                        if (found) setProfile(found);
+                      }}
+                    >
+                      {PROFILES.map((p) => (
+                        <option key={p.role} value={p.role}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </NativeSelect.Field>
+                    <NativeSelect.Indicator />
+                  </NativeSelect.Root>
+                </Box>
+              </Flex>
+            </Card.Body>
+          </Card.Root>
+
+          {/* KPIs */}
+          {dashboard && (
+            <SimpleGrid columns={{ base: 1, md: profile.role === "MEMBRE" ? 4 : 3 }} gap={4}>
+              <Card.Root bg="white" borderRadius="xl" borderTop="4px solid" borderTopColor="teal.500">
+                <Card.Body>
+                  <Text fontSize="sm" color="gray.500" fontWeight="medium">
+                    Solde global de la caisse
+                  </Text>
+                  <Heading size="lg" color="gray.800" mt={1}>
+                    {dashboard.soldeGlobal.toLocaleString("fr-FR")} FCFA
+                  </Heading>
+                </Card.Body>
+              </Card.Root>
+
+              {profile.role === "MEMBRE" && dashboard.soldePersonnel !== undefined && (
+                <Card.Root bg="teal.50" borderRadius="xl" borderTop="4px solid" borderTopColor="teal.600">
+                  <Card.Body>
+                    <Text fontSize="sm" color="teal.700" fontWeight="medium">
+                      Mon solde personnel
+                    </Text>
+                    <Heading size="lg" color="teal.800" mt={1}>
+                      {dashboard.soldePersonnel.toLocaleString("fr-FR")} FCFA
+                    </Heading>
+                  </Card.Body>
+                </Card.Root>
+              )}
+
+              <Card.Root bg="white" borderRadius="xl" borderTop="4px solid" borderTopColor="blue.500">
+                <Card.Body>
+                  <Text fontSize="sm" color="gray.500" fontWeight="medium">
+                    Nombre de cotisations
+                  </Text>
+                  <Heading size="lg" color="gray.800" mt={1}>
+                    {dashboard.nombreCotisations}
+                  </Heading>
+                </Card.Body>
+              </Card.Root>
+
+              <Card.Root bg="white" borderRadius="xl" borderTop="4px solid" borderTopColor="purple.500">
+                <Card.Body>
+                  <Text fontSize="sm" color="gray.500" fontWeight="medium">
+                    Membres actives
+                  </Text>
+                  <Heading size="lg" color="gray.800" mt={1}>
+                    {dashboard.nombreMembresActives}
+                  </Heading>
+                </Card.Body>
+              </Card.Root>
+            </SimpleGrid>
           )}
-          <div className="kpi-card">
-            <span className="kpi-label">Nombre de cotisations</span>
-            <strong className="kpi-value">{dashboard.nombreCotisations}</strong>
-          </div>
-          <div className="kpi-card">
-            <span className="kpi-label">Membres actives</span>
-            <strong className="kpi-value">{dashboard.nombreMembresActives}</strong>
-          </div>
-        </section>
-      )}
 
-      {profile.role === "TRESORIERE" && (
-        <section className="card">
-          <h2>Enregistrer une cotisation</h2>
-          <form onSubmit={handleSubmit} className="form-grid">
-            <div>
-              <label htmlFor="membre">Membre</label>
-              <select
-                id="membre"
-                value={membre}
-                onChange={(e) => setMembre(e.target.value)}
-              >
-                {membres.map((m) => (
-                  <option key={m.id} value={m.nom}>
-                    {m.nom}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="montant">Montant (FCFA)</label>
-              <input
-                id="montant"
-                type="number"
-                value={montant}
-                onChange={(e) => setMontant(e.target.value)}
-                placeholder="Ex: 10000"
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="referenceRecu">Référence de reçu</label>
-              <input
-                id="referenceRecu"
-                type="text"
-                value={referenceRecu}
-                onChange={(e) => setReferenceRecu(e.target.value)}
-                placeholder="Ex: REC-2026-003"
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="libelle">Libellé (optionnel)</label>
-              <input
-                id="libelle"
-                type="text"
-                value={libelle}
-                onChange={(e) => setLibelle(e.target.value)}
-                placeholder="Cotisation mensuelle"
-              />
-            </div>
-            <div className="form-actions">
-              <button type="submit">Enregistrer la cotisation</button>
-            </div>
-          </form>
-          {feedback && (
-            <p className={`feedback ${feedback.type}`}>{feedback.text}</p>
+          {/* Formulaire Trésorière */}
+          {profile.role === "TRESORIERE" && (
+            <Card.Root bg="white" borderRadius="xl">
+              <Card.Header>
+                <Heading size="md" color="teal.700">
+                  Enregistrer une cotisation
+                </Heading>
+              </Card.Header>
+              <Card.Body>
+                <form onSubmit={handleSubmit}>
+                  <SimpleGrid columns={{ base: 1, md: 2, lg: 4 }} gap={4}>
+                    <Box>
+                      <Text fontSize="sm" fontWeight="medium" mb={1}>
+                        Membre
+                      </Text>
+                      <NativeSelect.Root>
+                        <NativeSelect.Field
+                          value={membre}
+                          onChange={(e) => setMembre(e.target.value)}
+                        >
+                          {membres.map((m) => (
+                            <option key={m.id} value={m.nom}>
+                              {m.nom}
+                            </option>
+                          ))}
+                        </NativeSelect.Field>
+                        <NativeSelect.Indicator />
+                      </NativeSelect.Root>
+                    </Box>
+
+                    <Box>
+                      <Text fontSize="sm" fontWeight="medium" mb={1}>
+                        Montant (FCFA)
+                      </Text>
+                      <Input
+                        type="number"
+                        value={montant}
+                        onChange={(e) => setMontant(e.target.value)}
+                        placeholder="Ex: 10000"
+                        required
+                      />
+                    </Box>
+
+                    <Box>
+                      <Text fontSize="sm" fontWeight="medium" mb={1}>
+                        Référence de reçu
+                      </Text>
+                      <Input
+                        type="text"
+                        value={referenceRecu}
+                        onChange={(e) => setReferenceRecu(e.target.value)}
+                        placeholder="Ex: REC-2026-003"
+                        required
+                      />
+                    </Box>
+
+                    <Box>
+                      <Text fontSize="sm" fontWeight="medium" mb={1}>
+                        Libellé (optionnel)
+                      </Text>
+                      <Input
+                        type="text"
+                        value={libelle}
+                        onChange={(e) => setLibelle(e.target.value)}
+                        placeholder="Cotisation mensuelle"
+                      />
+                    </Box>
+                  </SimpleGrid>
+
+                  <Flex justify="flex-end" mt={4}>
+                    <Button type="submit" colorPalette="teal" size="md">
+                      Enregistrer la cotisation
+                    </Button>
+                  </Flex>
+                </form>
+
+                {feedback && (
+                  <Alert.Root
+                    status={feedback.type === "success" ? "success" : "error"}
+                    mt={4}
+                    borderRadius="md"
+                  >
+                    <Alert.Indicator />
+                    <Alert.Title>{feedback.text}</Alert.Title>
+                  </Alert.Root>
+                )}
+              </Card.Body>
+            </Card.Root>
           )}
-        </section>
-      )}
 
-      <section className="card">
-        <h2>
-          {profile.role === "MEMBRE"
-            ? "Mes cotisations d'épargne"
-            : "Historique complet des cotisations"}
-        </h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Membre</th>
-              <th>Montant</th>
-              <th>Référence</th>
-              <th>Libellé</th>
-            </tr>
-          </thead>
-          <tbody>
-            {epargnes.map((ep) => (
-              <tr key={ep.id}>
-                <td>{new Date(ep.date).toLocaleDateString("fr-FR")}</td>
-                <td>{ep.membre}</td>
-                <td>{ep.montant.toLocaleString("fr-FR")} FCFA</td>
-                <td>{ep.referenceRecu}</td>
-                <td>{ep.libelle}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+          {/* Historique des cotisations */}
+          <Card.Root bg="white" borderRadius="xl">
+            <Card.Header>
+              <Heading size="md" color="teal.700">
+                {profile.role === "MEMBRE"
+                  ? "Mes cotisations d'épargne"
+                  : "Historique complet des cotisations"}
+              </Heading>
+            </Card.Header>
+            <Card.Body overflowX="auto">
+              <Table.Root size="sm" striped>
+                <Table.Header>
+                  <Table.Row>
+                    <Table.ColumnHeader>Date</Table.ColumnHeader>
+                    <Table.ColumnHeader>Membre</Table.ColumnHeader>
+                    <Table.ColumnHeader>Montant</Table.ColumnHeader>
+                    <Table.ColumnHeader>Référence</Table.ColumnHeader>
+                    <Table.ColumnHeader>Libellé</Table.ColumnHeader>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                  {epargnes.map((ep) => (
+                    <Table.Row key={ep.id}>
+                      <Table.Cell>{new Date(ep.date).toLocaleDateString("fr-FR")}</Table.Cell>
+                      <Table.Cell fontWeight="medium">{ep.membre}</Table.Cell>
+                      <Table.Cell fontWeight="bold" color="teal.700">
+                        {ep.montant.toLocaleString("fr-FR")} FCFA
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Badge variant="outline">{ep.referenceRecu}</Badge>
+                      </Table.Cell>
+                      <Table.Cell color="gray.600">{ep.libelle}</Table.Cell>
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table.Root>
+            </Card.Body>
+          </Card.Root>
 
-      {profile.role !== "MEMBRE" && (
-        <section className="card">
-          <h2>Journal d'audit (immuable)</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Horodatage</th>
-                <th>Acteur</th>
-                <th>Action</th>
-                <th>Membre</th>
-                <th>Montant</th>
-                <th>Référence</th>
-              </tr>
-            </thead>
-            <tbody>
-              {auditLogs.map((log) => (
-                <tr key={log.id}>
-                  <td>{new Date(log.horodatage).toLocaleString("fr-FR")}</td>
-                  <td>{log.acteur} ({log.roleActeur})</td>
-                  <td>{log.action}</td>
-                  <td>{log.cibleMembre}</td>
-                  <td>{log.montant.toLocaleString("fr-FR")} FCFA</td>
-                  <td>{log.referenceRecu}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-    </div>
+          {/* Journal d'audit */}
+          {profile.role !== "MEMBRE" && (
+            <Card.Root bg="white" borderRadius="xl">
+              <Card.Header>
+                <Heading size="md" color="teal.700">
+                  Journal d'audit (immuable)
+                </Heading>
+              </Card.Header>
+              <Card.Body overflowX="auto">
+                <Table.Root size="sm" striped>
+                  <Table.Header>
+                    <Table.Row>
+                      <Table.ColumnHeader>Horodatage</Table.ColumnHeader>
+                      <Table.ColumnHeader>Acteur</Table.ColumnHeader>
+                      <Table.ColumnHeader>Action</Table.ColumnHeader>
+                      <Table.ColumnHeader>Membre</Table.ColumnHeader>
+                      <Table.ColumnHeader>Montant</Table.ColumnHeader>
+                      <Table.ColumnHeader>Référence</Table.ColumnHeader>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
+                    {auditLogs.map((log) => (
+                      <Table.Row key={log.id}>
+                        <Table.Cell>{new Date(log.horodatage).toLocaleString("fr-FR")}</Table.Cell>
+                        <Table.Cell>
+                          {log.acteur}{" "}
+                          <Badge size="xs" colorPalette="gray">
+                            {log.roleActeur}
+                          </Badge>
+                        </Table.Cell>
+                        <Table.Cell>{log.action}</Table.Cell>
+                        <Table.Cell fontWeight="medium">{log.cibleMembre}</Table.Cell>
+                        <Table.Cell fontWeight="bold">
+                          {log.montant.toLocaleString("fr-FR")} FCFA
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Badge variant="outline">{log.referenceRecu}</Badge>
+                        </Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Root>
+              </Card.Body>
+            </Card.Root>
+          )}
+        </Stack>
+      </Container>
+    </Box>
   );
 }
