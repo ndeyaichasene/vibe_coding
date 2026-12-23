@@ -1,23 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  Badge,
-  Box,
-  Button,
-  Card,
-  Container,
-  Flex,
-  Heading,
-  HStack,
-  Input,
-  NativeSelect,
-  SimpleGrid,
-  Stack,
-  Table,
-  Tabs,
-  Text,
-} from "@chakra-ui/react";
+﻿import { useState, useEffect, useMemo, useCallback } from "react";
+import "./App.css";
 
+const icons = {
+  dashboard: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  historique: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2",
+  audit: "M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M8 12l3 3 5-6",
+  wallet: "M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12q0 2 2 2h15V8M21 12h-5v4h5z",
+  users: "M3 20v-2q0-4 6-4t6 4v2M9 4a4 4 0 1 0 .01 0M16 4q7 4 0 8M17 14q5 1 4 6",
+  receipt: "M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 10h6M9 14h4",
+  plus: "M5 12h14M12 5v14",
+  arrow: "M4 12h16m-6-6 6 6-6 6",
+  down: "M6 9l6 6 6-6",
+  calendar: "M3 6h18v15H3zM7 3v5M17 3v5M3 11h18",
+};
+function Icon({ name }) {
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]} /></svg>;
+}
+const initials = name => name.split(" ").map(word => word[0]).join("");
+const dateFormat = { day: "numeric", month: "short", year: "numeric" };
 const API_BASE = "http://localhost:3001/api";
 
 const PROFILES = [
@@ -46,6 +46,10 @@ const PROFILES = [
 
 export default function App() {
   const [profile, setProfile] = useState(PROFILES[0]);
+  return <Workspace key={profile.role} profile={profile} setProfile={setProfile} />;
+}
+
+function Workspace({profile, setProfile}) {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [dashboard, setDashboard] = useState(null);
   const [membres, setMembres] = useState([]);
@@ -60,12 +64,12 @@ export default function App() {
   const [feedback, setFeedback] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const authHeaders = {
+  const authHeaders = useMemo(() => ({
     "x-user-role": profile.role,
     "x-user-name": profile.nom,
-  };
+  }), [profile]);
 
-  async function loadData() {
+  const loadData = useCallback(async () => {
     try {
       const [dashRes, memRes, epRes] = await Promise.all([
         fetch(`${API_BASE}/dashboard`, { headers: authHeaders }),
@@ -79,25 +83,25 @@ export default function App() {
 
       if (dashJson.success) setDashboard(dashJson.data);
       if (memJson.success) setMembres(memJson.data);
-      if (epJson.success) setEpargnes(epJson.data);
+      if (epJson.success) setEpargnes(epJson.data.reverse());
 
       if (profile.role !== "MEMBRE") {
         const auditRes = await fetch(`${API_BASE}/audit`, { headers: authHeaders });
         const auditJson = await auditRes.json();
-        setAuditLogs(auditJson.success ? auditJson.data : []);
+        setAuditLogs(auditJson.success ? auditJson.data.reverse() : []);
       } else {
         setAuditLogs([]);
-        if (activeTab === "audit") setActiveTab("dashboard");
+
       }
     } catch {
-      setFeedback({ type: "error", text: "Impossible de joindre le serveur backend." });
+      setFeedback({ type: "error", text: "Impossible de joindre le serveur. Vérifiez votre connexion." });
     }
-  }
+  }, [authHeaders, profile.role]);
 
   useEffect(() => {
-    loadData();
-    setFeedback(null);
-  }, [profile]);
+    const timer = setTimeout(loadData, 0);
+    return () => clearTimeout(timer);
+  }, [loadData]);
 
   const filteredEpargnes = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -143,7 +147,7 @@ export default function App() {
       setMontant("");
       setReferenceRecu("");
       setLibelle("");
-      loadData();
+      await loadData();
     } catch {
       setFeedback({ type: "error", text: "Erreur réseau lors de l'enregistrement." });
     } finally {
@@ -151,347 +155,100 @@ export default function App() {
     }
   }
 
-  return (
-    <Box minH="100vh" bg="gray.50">
-      {/* Top Navbar */}
-      <Box bg="teal.700" color="white" py={5} shadow="sm">
-        <Container maxW="1040px" mx="auto" px={{ base: 4, md: 8 }}>
-          <Flex justify="space-between" align="center" wrap="wrap" gap={4}>
-            <Box>
-              <HStack gap={3}>
-                <Heading size="xl" letterSpacing="tight">
-                  Femmes Espoir
-                </Heading>
-                <Badge colorPalette="teal" variant="solid" bg="teal.900" px={2.5} py={1} borderRadius="full">
-                  Caisse Sociale
-                </Badge>
-              </HStack>
-              <Text color="teal.100" fontSize="sm" mt={1}>
-                Gestion transparente et sécurisée des cotisations d'épargne
-              </Text>
-            </Box>
 
-            <Box minW="280px" bg="white" color="gray.800" p={2.5} borderRadius="lg" shadow="xs">
-              <Text fontSize="xs" fontWeight="bold" color="gray.500" mb={1}>
-                PROFIL ACTIF (MODE DÉMO)
-              </Text>
-              <NativeSelect.Root size="sm">
-                <NativeSelect.Field
-                  value={profile.role}
-                  onChange={(e) => {
-                    const found = PROFILES.find((p) => p.role === e.target.value);
-                    if (found) setProfile(found);
-                  }}
-                >
-                  {PROFILES.map((p) => (
-                    <option key={p.role} value={p.role}>
-                      {p.label}
-                    </option>
-                  ))}
-                </NativeSelect.Field>
-                <NativeSelect.Indicator />
-              </NativeSelect.Root>
-            </Box>
-          </Flex>
-        </Container>
-      </Box>
+  const personal = profile.role === "MEMBRE";
+  const home = activeTab === "dashboard";
+  const audit = activeTab === "audit";
+  const tabs = { dashboard: "Tableau de bord", historique: "Historique", audit: "Journal d’audit" };
+  const rows = audit ? auditLogs : home ? epargnes.slice(0, 5) : filteredEpargnes;
+  const stats = [
+    ["wallet", "Solde global", dashboard?.soldeGlobal, true],
+    ...(personal ? [["wallet", "Mon épargne", dashboard?.soldePersonnel, true]] : []),
+    ["receipt", "Cotisations totales", dashboard?.nombreCotisations],
+    ["users", "Membres actives", dashboard?.nombreMembresActives],
+  ];
 
-      <Container maxW="1040px" mx="auto" px={{ base: 4, md: 8 }} py={6}>
-        <Stack gap={6}>
-          {/* Role info banner */}
-          <Alert.Root status="info" variant="subtle" borderRadius="lg">
-            <Alert.Indicator />
-            <Box>
-              <Alert.Title fontSize="sm">
-                Connectée en tant que {profile.nom} ({profile.role})
-              </Alert.Title>
-              <Alert.Description fontSize="xs" color="gray.600">
-                {profile.description}
-              </Alert.Description>
-            </Box>
-          </Alert.Root>
-
-          {/* KPIs */}
-          {dashboard && (
-            <SimpleGrid columns={{ base: 1, sm: 2, lg: profile.role === "MEMBRE" ? 4 : 3 }} gap={4}>
-              <Card.Root bg="white" borderRadius="xl" shadow="xs" borderLeft="4px solid" borderLeftColor="teal.500">
-                <Card.Body>
-                  <Text fontSize="xs" textTransform="uppercase" color="gray.500" fontWeight="bold">
-                    Solde global de la caisse
-                  </Text>
-                  <Heading size="xl" color="gray.800" mt={2}>
-                    {dashboard.soldeGlobal.toLocaleString("fr-FR")} <Text as="span" fontSize="md" color="gray.500">FCFA</Text>
-                  </Heading>
-                </Card.Body>
-              </Card.Root>
-
-              {profile.role === "MEMBRE" && dashboard.soldePersonnel !== undefined && (
-                <Card.Root bg="teal.50" borderRadius="xl" shadow="xs" borderLeft="4px solid" borderLeftColor="teal.600">
-                  <Card.Body>
-                    <Text fontSize="xs" textTransform="uppercase" color="teal.700" fontWeight="bold">
-                      Mon solde personnel
-                    </Text>
-                    <Heading size="xl" color="teal.800" mt={2}>
-                      {dashboard.soldePersonnel.toLocaleString("fr-FR")} <Text as="span" fontSize="md" color="teal.600">FCFA</Text>
-                    </Heading>
-                  </Card.Body>
-                </Card.Root>
-              )}
-
-              <Card.Root bg="white" borderRadius="xl" shadow="xs" borderLeft="4px solid" borderLeftColor="blue.500">
-                <Card.Body>
-                  <Text fontSize="xs" textTransform="uppercase" color="gray.500" fontWeight="bold">
-                    Cotisations enregistrées
-                  </Text>
-                  <Heading size="xl" color="gray.800" mt={2}>
-                    {dashboard.nombreCotisations}
-                  </Heading>
-                </Card.Body>
-              </Card.Root>
-
-              <Card.Root bg="white" borderRadius="xl" shadow="xs" borderLeft="4px solid" borderLeftColor="purple.500">
-                <Card.Body>
-                  <Text fontSize="xs" textTransform="uppercase" color="gray.500" fontWeight="bold">
-                    Membres actives
-                  </Text>
-                  <Heading size="xl" color="gray.800" mt={2}>
-                    {dashboard.nombreMembresActives}
-                  </Heading>
-                </Card.Body>
-              </Card.Root>
-            </SimpleGrid>
+  return <>
+    <header><div className="wrap bar">
+      <div className="brand"><img width="40" src="/favicon.svg" alt="" />
+        <div>Femmes Espoir<small>Caisse sociale</small></div>
+      </div>
+      <nav>{Object.entries(tabs).map(([key, label]) =>
+        (key !== "audit" || !personal) && <button key={key}
+          aria-current={key === activeTab ? "page" : undefined}
+          onClick={() => setActiveTab(key)}><Icon name={key}/>{label}</button>
+      )}</nav>
+      <label className="account">
+        <span className="avatar">{initials(profile.nom)}</span>
+        <span>{profile.nom}<small>{profile.label.split(" — ")[0]} · Démo</small></span>
+        <Icon name="down"/>
+        <select aria-label="Changer de profil de démonstration" value={profile.role}
+          onChange={e => setProfile(PROFILES.find(p => p.role === e.target.value))}>
+          {PROFILES.map(p => <option key={p.role} value={p.role}>{p.label}</option>)}
+        </select>
+      </label>
+    </div></header>
+    <main className="wrap">
+      <div className="title">
+        <h1>{tabs[activeTab]}</h1>
+        <span><Icon name="calendar"/>{new Date().toLocaleDateString("fr-FR", {dateStyle:"full"})}</span>
+      </div>
+      {!dashboard && !feedback && <p role="status">Chargement de la caisse…</p>}
+      {home && dashboard && <>
+        <div className="stats">
+          {stats.map(([icon, label, value, money], index) =>
+            <section key={label}>
+              {!index && <svg className="waves" viewBox="0 0 240 150" aria-hidden="true">
+                {Array.from({length: 26}, (_, i) => <path key={i} d={`M0 ${160+i*3} C120 ${155-i*5} 140 ${220-i*6} 250 ${10-i*4}`}/>)}
+              </svg>}
+              <div><i><Icon name={icon}/></i>{label}</div>
+              <strong>{value?.toLocaleString("fr-FR")} {money && <em>FCFA</em>}</strong>
+            </section>
           )}
-
-          {/* Navigation Tabs */}
-          <Tabs.Root value={activeTab} onValueChange={(e) => setActiveTab(e.value)} variant="enclosed">
-            <Tabs.List bg="white" p={1} borderRadius="lg" shadow="xs">
-              <Tabs.Trigger value="dashboard">
-                {profile.role === "TRESORIERE" ? "Saisie & Aperçu" : "Aperçu"}
-              </Tabs.Trigger>
-              <Tabs.Trigger value="historique">
-                Historique ({epargnes.length})
-              </Tabs.Trigger>
-              {profile.role !== "MEMBRE" && (
-                <Tabs.Trigger value="audit">
-                  Journal d'audit ({auditLogs.length})
-                </Tabs.Trigger>
-              )}
-            </Tabs.List>
-
-            {/* Tab 1: Dashboard / Saisie */}
-            <Tabs.Content value="dashboard" pt={4}>
-              <Stack gap={6}>
-                {profile.role === "TRESORIERE" ? (
-                  <Card.Root bg="white" borderRadius="xl" shadow="xs">
-                    <Card.Header pb={2}>
-                      <Heading size="md" color="teal.700">
-                        Enregistrer une nouvelle cotisation
-                      </Heading>
-                      <Text fontSize="sm" color="gray.500">
-                        Toute opération validée est immédiatement tracée dans le journal d'audit.
-                      </Text>
-                    </Card.Header>
-                    <Card.Body>
-                      <form onSubmit={handleSubmit}>
-                        <SimpleGrid columns={{ base: 1, md: 2, lg: 4 }} gap={4}>
-                          <Box>
-                            <Text fontSize="sm" fontWeight="semibold" mb={1.5}>
-                              Membre
-                            </Text>
-                            <NativeSelect.Root>
-                              <NativeSelect.Field
-                                value={membre}
-                                onChange={(e) => setMembre(e.target.value)}
-                              >
-                                {membres.map((m) => (
-                                  <option key={m.id} value={m.nom}>
-                                    {m.nom}
-                                  </option>
-                                ))}
-                              </NativeSelect.Field>
-                              <NativeSelect.Indicator />
-                            </NativeSelect.Root>
-                          </Box>
-
-                          <Box>
-                            <Text fontSize="sm" fontWeight="semibold" mb={1.5}>
-                              Montant (FCFA)
-                            </Text>
-                            <Input
-                              type="number"
-                              value={montant}
-                              onChange={(e) => setMontant(e.target.value)}
-                              placeholder="Ex: 10000"
-                              required
-                            />
-                          </Box>
-
-                          <Box>
-                            <Text fontSize="sm" fontWeight="semibold" mb={1.5}>
-                              Référence de reçu
-                            </Text>
-                            <Input
-                              type="text"
-                              value={referenceRecu}
-                              onChange={(e) => setReferenceRecu(e.target.value)}
-                              placeholder="Ex: REC-2026-003"
-                              required
-                            />
-                          </Box>
-
-                          <Box>
-                            <Text fontSize="sm" fontWeight="semibold" mb={1.5}>
-                              Libellé (optionnel)
-                            </Text>
-                            <Input
-                              type="text"
-                              value={libelle}
-                              onChange={(e) => setLibelle(e.target.value)}
-                              placeholder="Cotisation mensuelle"
-                            />
-                          </Box>
-                        </SimpleGrid>
-
-                        <Flex justify="flex-end" mt={5}>
-                          <Button type="submit" colorPalette="teal" size="md" loading={submitting}>
-                            Valider et enregistrer
-                          </Button>
-                        </Flex>
-                      </form>
-
-                      {feedback && (
-                        <Alert.Root
-                          status={feedback.type === "success" ? "success" : "error"}
-                          mt={4}
-                          borderRadius="md"
-                        >
-                          <Alert.Indicator />
-                          <Alert.Title>{feedback.text}</Alert.Title>
-                        </Alert.Root>
-                      )}
-                    </Card.Body>
-                  </Card.Root>
-                ) : (
-                  <Card.Root bg="white" borderRadius="xl" shadow="xs">
-                    <Card.Body>
-                      <Text color="gray.600" fontSize="sm">
-                        Utilisez les onglets ci-dessus pour consulter l'historique des cotisations
-                        {profile.role === "PRESIDENTE" ? " et le journal d'audit." : "."}
-                      </Text>
-                    </Card.Body>
-                  </Card.Root>
-                )}
-              </Stack>
-            </Tabs.Content>
-
-            {/* Tab 2: Historique */}
-            <Tabs.Content value="historique" pt={4}>
-              <Card.Root bg="white" borderRadius="xl" shadow="xs">
-                <Card.Header>
-                  <Flex justify="space-between" align="center" wrap="wrap" gap={3}>
-                    <Heading size="md" color="teal.700">
-                      {profile.role === "MEMBRE"
-                        ? "Mes cotisations d'épargne"
-                        : "Historique complet des cotisations"}
-                    </Heading>
-                    <Input
-                      maxW="280px"
-                      size="sm"
-                      placeholder="Rechercher membre, reçu, libellé..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                  </Flex>
-                </Card.Header>
-                <Card.Body overflowX="auto">
-                  {filteredEpargnes.length === 0 ? (
-                    <Text color="gray.500" fontSize="sm" py={4} textAlign="center">
-                      Aucune cotisation trouvée.
-                    </Text>
-                  ) : (
-                    <Table.Root size="sm" striped>
-                      <Table.Header>
-                        <Table.Row>
-                          <Table.ColumnHeader>Date</Table.ColumnHeader>
-                          <Table.ColumnHeader>Membre</Table.ColumnHeader>
-                          <Table.ColumnHeader>Montant</Table.ColumnHeader>
-                          <Table.ColumnHeader>Référence</Table.ColumnHeader>
-                          <Table.ColumnHeader>Libellé</Table.ColumnHeader>
-                        </Table.Row>
-                      </Table.Header>
-                      <Table.Body>
-                        {filteredEpargnes.map((ep) => (
-                          <Table.Row key={ep.id}>
-                            <Table.Cell>{new Date(ep.date).toLocaleDateString("fr-FR")}</Table.Cell>
-                            <Table.Cell fontWeight="medium">{ep.membre}</Table.Cell>
-                            <Table.Cell fontWeight="bold" color="teal.700">
-                              {ep.montant.toLocaleString("fr-FR")} FCFA
-                            </Table.Cell>
-                            <Table.Cell>
-                              <Badge variant="outline" colorPalette="teal">
-                                {ep.referenceRecu}
-                              </Badge>
-                            </Table.Cell>
-                            <Table.Cell color="gray.600">{ep.libelle}</Table.Cell>
-                          </Table.Row>
-                        ))}
-                      </Table.Body>
-                    </Table.Root>
-                  )}
-                </Card.Body>
-              </Card.Root>
-            </Tabs.Content>
-
-            {/* Tab 3: Audit */}
-            {profile.role !== "MEMBRE" && (
-              <Tabs.Content value="audit" pt={4}>
-                <Card.Root bg="white" borderRadius="xl" shadow="xs">
-                  <Card.Header>
-                    <Heading size="md" color="teal.700">
-                      Journal d'audit (immuable)
-                    </Heading>
-                  </Card.Header>
-                  <Card.Body overflowX="auto">
-                    <Table.Root size="sm" striped>
-                      <Table.Header>
-                        <Table.Row>
-                          <Table.ColumnHeader>Horodatage</Table.ColumnHeader>
-                          <Table.ColumnHeader>Acteur</Table.ColumnHeader>
-                          <Table.ColumnHeader>Action</Table.ColumnHeader>
-                          <Table.ColumnHeader>Membre</Table.ColumnHeader>
-                          <Table.ColumnHeader>Montant</Table.ColumnHeader>
-                          <Table.ColumnHeader>Référence</Table.ColumnHeader>
-                        </Table.Row>
-                      </Table.Header>
-                      <Table.Body>
-                        {auditLogs.map((log) => (
-                          <Table.Row key={log.id}>
-                            <Table.Cell>{new Date(log.horodatage).toLocaleString("fr-FR")}</Table.Cell>
-                            <Table.Cell>
-                              {log.acteur}{" "}
-                              <Badge size="xs" colorPalette="gray">
-                                {log.roleActeur}
-                              </Badge>
-                            </Table.Cell>
-                            <Table.Cell>{log.action}</Table.Cell>
-                            <Table.Cell fontWeight="medium">{log.cibleMembre}</Table.Cell>
-                            <Table.Cell fontWeight="bold">
-                              {log.montant.toLocaleString("fr-FR")} FCFA
-                            </Table.Cell>
-                            <Table.Cell>
-                              <Badge variant="outline">{log.referenceRecu}</Badge>
-                            </Table.Cell>
-                          </Table.Row>
-                        ))}
-                      </Table.Body>
-                    </Table.Root>
-                  </Card.Body>
-                </Card.Root>
-              </Tabs.Content>
-            )}
-          </Tabs.Root>
-        </Stack>
-      </Container>
-    </Box>
-  );
+        </div>
+        {profile.role === "TRESORIERE" && <section>
+          <h2><Icon name="plus"/>Nouvelle cotisation</h2>
+          <form onSubmit={handleSubmit}>
+            <div className="fields">
+              <label>Membre<select required value={membre} onChange={e => setMembre(e.target.value)}>
+                {membres.map(m => <option key={m.id}>{m.nom}</option>)}
+              </select></label>
+              <label>Montant (FCFA)<input required type="number" min="1" max="5000000" placeholder="Ex. 10 000" value={montant} onChange={e => setMontant(e.target.value)}/></label>
+              <label>Référence du reçu<input required placeholder="Ex. REC-2026-003" value={referenceRecu} onChange={e => setReferenceRecu(e.target.value)}/></label>
+              <label>Libellé <span>(facultatif)</span><input placeholder="Cotisation mensuelle" value={libelle} onChange={e => setLibelle(e.target.value)}/></label>
+            </div>
+            <footer><span><Icon name="audit"/>Chaque saisie est inscrite au journal d’audit.</span>
+              <button disabled={submitting}>{submitting ? "Enregistrement…" : "Enregistrer la cotisation"}<Icon name="arrow"/></button>
+            </footer>
+          </form>
+        </section>}
+      </>}
+      {feedback && <p role="status" className={feedback.type}>{feedback.text}
+        {feedback.type === "error" && !dashboard && <button onClick={() => {setFeedback(null); loadData()}}>Réessayer</button>}
+      </p>}
+      {dashboard && <section className="records">
+        <div className="toolbar">
+          <h2>{audit ? "Opérations enregistrées" : home ? "Dernières cotisations" : personal ? "Mes cotisations" : "Toutes les cotisations"}</h2>
+          {home ? <button onClick={() => {setSearchTerm(""); setActiveTab("historique")}}>Voir tout <Icon name="arrow"/></button>
+            : !audit && <input type="search" aria-label="Rechercher une cotisation" placeholder="Membre, reçu ou libellé…" value={searchTerm} onChange={e => setSearchTerm(e.target.value)}/>}
+        </div>
+        {!rows.length ? <p>Aucune opération trouvée.</p> : <div className="scroll">
+          <table><thead><tr>
+            {audit && <><th>Acteur</th><th>Action</th></>}
+            <th>Membre</th><th>Date</th><th>Référence</th>{!audit && <th>Libellé</th>}<th>Montant</th>
+          </tr></thead>
+          <tbody>{rows.map(row => {
+            const name = audit ? row.cibleMembre : row.membre;
+            return <tr key={row.id}>
+              {audit && <><td>{row.acteur}<small>{row.roleActeur}</small></td><td>{row.action === "ENREGISTREMENT_EPARGNE" ? "Cotisation enregistrée" : row.action}</td></>}
+              <td><div className="person"><span className="avatar">{initials(name)}</span>{name}</div></td>
+              <td>{audit ? new Date(row.horodatage).toLocaleString("fr-FR") : new Date(row.date).toLocaleDateString("fr-FR", dateFormat)}</td>
+              <td><code>{row.referenceRecu}</code></td>{!audit && <td>{row.libelle}</td>}
+              <td>{row.montant.toLocaleString("fr-FR")} FCFA</td>
+            </tr>
+          })}</tbody></table>
+        </div>}
+      </section>}
+    </main>
+  </>;
 }
